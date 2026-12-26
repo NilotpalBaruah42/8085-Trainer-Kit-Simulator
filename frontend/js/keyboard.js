@@ -1,4 +1,4 @@
-/* Physical keyboard bridge for the trainer keypad and Trainer Kit shortcuts. */
+/* Physical keyboard bridge for the shared trainer keypad. */
 (function () {
   "use strict";
 
@@ -34,14 +34,6 @@
     return !!(target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]'));
   }
 
-  function mode() {
-    return window.App ? window.App.mode : "trainer";
-  }
-
-  function examActive() {
-    return !!(window.App && window.App.exam && window.App.exam.active);
-  }
-
   function sendShiftDown() {
     if (shiftSent) return;
     shiftSent = true;
@@ -55,8 +47,8 @@
   }
 
   function releaseShift() {
-    SHIFT_CODES[",left"] = false;
-    SHIFT_CODES[",right"] = false;
+    SHIFT_CODES["ShiftLeft"] = false;
+    SHIFT_CODES["ShiftRight"] = false;
     shiftCodesDown = 0;
     sendShiftUp();
   }
@@ -68,41 +60,18 @@
     // Physical SHIFT: keydown lights the indicator; keyup restores normal mode.
     if (event.key === "Shift") {
       if (typing) return;
-      if (event.code === "ShiftLeft") SHIFT_CODES[",left"] = true;
-      else SHIFT_CODES[",right"] = true;
-      shiftCodesDown = (SHIFT_CODES[",left"] ? 1 : 0) + (SHIFT_CODES[",right"] ? 1 : 0);
+      if (event.code === "ShiftLeft" || event.code === "ShiftRight") SHIFT_CODES[event.code] = true;
+      else SHIFT_CODES["ShiftLeft"] = true;
+      shiftCodesDown = (SHIFT_CODES["ShiftLeft"] ? 1 : 0) + (SHIFT_CODES["ShiftRight"] ? 1 : 0);
       if (shiftCodesDown > 0) sendShiftDown();
       return;
     }
 
-    // Trainer Kit panel shortcuts.
-    if ((event.ctrlKey || event.metaKey) && !event.altKey) {
-      if (event.code === "KeyR") {
-        if (mode() === "exam") {
-          // Never let Ctrl+R reload away from an examination.
-          event.preventDefault();
-          return;
-        }
-        if (mode() === "trainer" && !examActive()) {
-          event.preventDefault();
-          if (!event.repeat) window.App.panelAction("reset");
-        }
-      }
-      return; // leave copy, paste, select-all and other browser shortcuts alone
-    }
+    if (typing || event.altKey || event.ctrlKey || event.metaKey) return;
 
-    if (typing || event.altKey) return;
-
-    if (event.code === "F9" || event.code === "F8") {
-      event.preventDefault();
-      if (mode() !== "trainer" || examActive() || event.repeat) return;
-      window.App.panelAction(event.code === "F9" ? "run" : "step");
-      return;
-    }
-
-    // Let focused buttons, links and selects activate normally with Enter/Space.
+    // Let focused buttons activate normally with Enter/Space.
     if ((event.code === "Enter" || event.code === "NumpadEnter" || event.code === "Space") &&
-        target && target.closest && target.closest("button, a, select, summary")) {
+        target && target.closest && target.closest("button, a, summary")) {
       return;
     }
 
@@ -129,13 +98,13 @@
 
   function onKeyUp(event) {
     if (event.key !== "Shift") return;
-    if (event.code === "ShiftLeft") SHIFT_CODES[",left"] = false;
-    else if (event.code === "ShiftRight") SHIFT_CODES[",right"] = false;
-    else {
-      SHIFT_CODES[",left"] = false;
-      SHIFT_CODES[",right"] = false;
+    if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
+      SHIFT_CODES[event.code] = false;
+    } else {
+      SHIFT_CODES["ShiftLeft"] = false;
+      SHIFT_CODES["ShiftRight"] = false;
     }
-    shiftCodesDown = (SHIFT_CODES[",left"] ? 1 : 0) + (SHIFT_CODES[",right"] ? 1 : 0);
+    shiftCodesDown = (SHIFT_CODES["ShiftLeft"] ? 1 : 0) + (SHIFT_CODES["ShiftRight"] ? 1 : 0);
     if (shiftCodesDown === 0) sendShiftUp();
   }
 

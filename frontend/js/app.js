@@ -1,4 +1,4 @@
-/* Application shell: WebSocket link, mode switching, shared state. */
+/* Application shell: WebSocket link, mode switching, shared trainer state. */
 (function () {
   "use strict";
 
@@ -112,12 +112,8 @@
 
   function sendKey(key) {
     if (isKeypadLocked()) {
-      if (!App.exam || !App.exam.active) {
-        toast("Click Start Exam to begin the examination.", "info");
-      } else if (App.exam.finished) {
-        toast("The examination is finished. Use Finish Exam & Return to Trainer.", "info");
-      } else {
-        toast("This answer is submitted. Use Next to continue.", "info");
+      if (App.mode === "exam" && App.exam && App.exam.finished) {
+        toast("Exam time is over. Select Trainer Kit to leave Exam Mode.", "warn");
       }
       return;
     }
@@ -127,22 +123,6 @@
   function sendShift(down) {
     if (down && isKeypadLocked()) return;
     send({ type: "shift", down: !!down });
-  }
-
-  function panelAction(action, extra) {
-    if (App.mode !== "trainer" || (App.exam && App.exam.active)) {
-      toast("Front-panel controls are disabled in Exam Mode. Use the trainer keypad.", "info");
-      return;
-    }
-    send(Object.assign({ type: "panel", action: action }, extra || {}));
-  }
-
-  function loadAssembler() {
-    if (App.mode !== "trainer" || (App.exam && App.exam.active)) {
-      toast("The assembler is disabled in Exam Mode.", "info");
-      return;
-    }
-    send({ type: "panel", action: "load_asm", source: window.TrainerUI.getAssemblySource() });
   }
 
   function updateHardware() {
@@ -159,19 +139,23 @@
     const state = App.state || {};
     const examMode = App.mode === "exam";
     if ($("status-display")) $("status-display").textContent = state.display_text || "C 08";
-    if ($("status-last")) $("status-last").textContent = state.last_instruction || "--";
-    if ($("status-cycles")) $("status-cycles").textContent = String(state.cycles === undefined ? 0 : state.cycles);
     if ($("status-mode")) $("status-mode").textContent = "Mode: " + (examMode ? "Exam Mode" : "Trainer Kit");
 
     const cpuText = $("status-cpu");
     if (cpuText) {
-      if (examMode) cpuText.textContent = (App.exam && App.exam.active) ? "Exam in progress" : "Exam standby";
-      else cpuText.textContent = state.halted ? "CPU Halted" : "8085 Ready";
+      if (examMode) {
+        if (App.exam && App.exam.finished) cpuText.textContent = "Exam time is over";
+        else if (App.exam && App.exam.active) cpuText.textContent = "Exam in progress";
+        else cpuText.textContent = "Exam starting";
+      } else {
+        cpuText.textContent = state.halted ? "CPU Halted" : "8085 Ready";
+      }
     }
     const cpuStatus = $("cpu-status");
     if (cpuStatus) {
       cpuStatus.classList.toggle("halted", !examMode && !!state.halted);
-      cpuStatus.classList.toggle("exam", examMode);
+      cpuStatus.classList.toggle("exam", examMode && !(App.exam && App.exam.finished));
+      cpuStatus.classList.toggle("ended", examMode && !!(App.exam && App.exam.finished));
     }
   }
 
@@ -185,7 +169,6 @@
     if (appEl) {
       appEl.classList.toggle("mode-trainer", normalized === "trainer");
       appEl.classList.toggle("mode-exam", normalized === "exam");
-      if (normalized === "trainer") appEl.classList.remove("exam-live");
     }
     document.body.dataset.mode = normalized;
 
@@ -200,7 +183,6 @@
 
     if (window.ExamUI) window.ExamUI.showForMode(normalized);
     if (changed) {
-      // Fresh hardware state for the new mode (keypad lock, footer, status).
       updateHardware();
       updateFooter();
     }
@@ -214,16 +196,11 @@
     if (!state) return;
     App.state = state;
     updateHardware();
-    if (!state.exam_active && window.TrainerUI) {
-      window.TrainerUI.applyState(state);
-    }
     updateFooter();
   }
 
   function applyExam(exam) {
     App.exam = exam;
-    const appEl = $("app");
-    if (appEl) appEl.classList.toggle("exam-live", !!(exam && exam.active));
     if (window.ExamUI) window.ExamUI.applyExam(exam);
     updateHardware();
     updateFooter();
@@ -258,41 +235,17 @@
     if (message.type === "exam") {
       if (message.state) applyState(message.state);
       applyExam(message.exam);
-      if (message.exam && message.exam.active) {
-        if (App.mode !== "exam") setMode("exam");
-      }
       if (message.error) {
-        toast(message.error, "error");
-      } else if (message.event === "submit" && message.exam) {
-        if (message.exam.finished && message.exam.summary) {
-          const s = message.exam.summary;
-          toast("Exam finished. Score: " + s.score + " of " + s.total + " marks (" + s.percentage + "%).", "ok");
-        } else if (message.exam.current && message.exam.current.result) {
-          const r = message.exam.current.result;
-          toast("Answer submitted: " + r.score + " of " + r.total + " marks.", r.correct ? "ok" : "info");
-        }
+        toast(message.error, "warn");
       }
       return;
     }
 
     if (message.type === "exam_exit") {
       if (message.state) applyState(message.state);
-      const summary = message.summary;
       applyExam(message.exam);
       setMode("trainer");
-      if (summary && message.was_finished) {
-        toast("Exam finished: " + summary.score + " of " + summary.total + " marks (" + summary.percentage + "%).", "ok");
-      } else if (summary) {
-        toast("Exam ended early. Recorded score: " + summary.score + " of " + summary.total + " marks.", "info");
-      } else {
-        toast("Returned to Trainer Kit.", "info");
-      }
-      return;
-    }
-
-    if (message.type === "assembled") {
-      if (message.state) applyState(message.state);
-      if (window.TrainerUI) window.TrainerUI.onAssembled(message);
+      toast("Returned to Trainer Kit.", "info");
       return;
     }
 
@@ -303,7 +256,7 @@
   }
 
   // ------------------------------------------------------------------
-  // Toast and dialogs
+  // Toast
   // ------------------------------------------------------------------
   function toast(text, kind) {
     const el = $("toast");
@@ -317,14 +270,13 @@
   }
 
   function confirmLeaveExam() {
-    if (App.mode !== "exam") return;
     if (!App.exam || !App.exam.active) {
       setMode("trainer");
       return;
     }
     const text = App.exam.finished
-      ? "Return to Trainer Kit? The exam is finished."
-      : "Leave Exam Mode now? The exam will end and your submitted answers will be scored.";
+      ? "Return to Trainer Kit? The exam is over."
+      : "Leave Exam Mode now? The exam will end and your work on it will be discarded.";
     if (window.confirm(text)) {
       send({ type: "exam_exit" });
     }
@@ -347,35 +299,6 @@
         setMode("exam");
       });
     }
-
-    const infoBtn = $("info-btn");
-    const helpDialog = $("help-dialog");
-    const helpClose = $("help-close");
-    if (infoBtn && helpDialog) {
-      infoBtn.addEventListener("click", function () {
-        infoBtn.blur();
-        if (typeof helpDialog.showModal === "function") helpDialog.showModal();
-        else helpDialog.setAttribute("open", "");
-      });
-      helpDialog.addEventListener("click", function (event) {
-        if (event.target === helpDialog) helpDialog.close();
-      });
-    }
-    if (helpClose && helpDialog) {
-      helpClose.addEventListener("click", function () { helpDialog.close(); });
-    }
-  }
-
-  function fetchExamples() {
-    if (!window.fetch) return;
-    window.fetch("/api/examples")
-      .then(function (response) { return response.ok ? response.json() : null; })
-      .then(function (payload) {
-        if (payload && Array.isArray(payload.examples) && window.TrainerUI) {
-          window.TrainerUI.setExamples(payload.examples);
-        }
-      })
-      .catch(function () { /* examples stay unavailable; editor still works */ });
   }
 
   // ------------------------------------------------------------------
@@ -384,16 +307,12 @@
   App.send = send;
   App.sendKey = sendKey;
   App.sendShift = sendShift;
-  App.panelAction = panelAction;
-  App.loadAssembler = loadAssembler;
   App.toast = toast;
 
   function init() {
-    window.TrainerUI.init();
-    window.ExamUI.init();
+    if (window.ExamUI) window.ExamUI.init();
     window.KeyboardInput.init();
     bindUi();
-    fetchExamples();
     setMode("trainer", true);
     connect();
   }

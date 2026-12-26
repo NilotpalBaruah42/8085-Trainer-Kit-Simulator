@@ -1,13 +1,13 @@
 # Intel 8085 Trainer Kit Simulator
 
-A local, browser-based Intel 8085 Microprocessor Trainer Kit for engineering laboratories. The front end looks and works like the physical trainer: a red seven-segment LED display, a maroon display bezel on a green PCB, and a 28-key keypad with pink function keys and maroon hex keys.
+A local, browser-based Intel 8085 Microprocessor Trainer Kit for engineering laboratories. The front end looks and works like the physical trainer: a red seven-segment LED display, a maroon display bezel on a green PCB, and a 28-key keypad with pink function keys and near-black hex keys.
 
 The processor is a real Python emulator. All registers, flags, memory, instruction execution, cycle counts and examination marking run on the Python side. The browser sends key presses over a WebSocket and only draws what the backend reports.
 
 There are exactly two primary modes:
 
-1. **Trainer Kit** — the full trainer with System, Execution and Clock panels, Registers, Memory, and an 8085 assembly editor.
-2. **Exam Mode** — the same physical trainer keypad and display, used for a timed examination. Debug panels and shortcuts are removed from the screen and blocked by the backend.
+1. **Trainer Kit** — the trainer hardware only: header, mode tabs and the virtual trainer board.
+2. **Exam Mode** — the same physical trainer hardware, used for a timed examination. No examination panel is shown; the backend blocks debug actions while an exam is active.
 
 ---
 
@@ -114,22 +114,12 @@ The display has six digits: four address digits and two data digits. Each digit 
 | `N` | MEMC / NEXT |
 | `X` | EXREG / SI |
 | `Enter` | FILL |
-| `F9` | Run (Trainer Kit only) |
-| `F8` | Step (Trainer Kit only) |
-| `Ctrl`+`R` | Trainer Reset (Trainer Kit only) |
 
-Keys typed into the assembly editor, file dialogs, selects and other text fields are not sent to the trainer. SHIFT is released when the window loses focus.
+Keys typed into text fields are not sent to the trainer. SHIFT is released when the window loses focus.
 
 ## 6. Trainer Kit mode
 
-The side panels are:
-
-- **System** — Reset (keeps RAM), Initialize (clears all 64 KB RAM and resets), Load Program (`.asm` into editor), Save Program (downloads `program.asm`), and Examples (six ready programs).
-- **Execution** — Run (F9, from current PC), Step (F8, one instruction at PC), Halt, Reset (Ctrl+R).
-- **Clock** — display of the simulated frequency setting: 500 kHz, 1 MHz, 2 MHz, 3.072 MHz, 6.144 MHz.
-- **Registers (Hex)** — `A B C D E H L F PC SP`.
-- **Memory (Hex)** — a scrollable view of all 64 KB, eight bytes per row. Scroll to any address; the backend sends that 1 KB window.
-- **Program (Assembly)** — editor with line numbers, Tab support, Assemble & Load, and a status line.
+The screen shows the compact header, the two mode tabs, the centred trainer board and a minimal status footer. The board holds the seven-segment display, SHIFT lamp and the 4 x 7 keypad. The system, execution, clock, register, memory and assembly panels were removed; the hardware is the only operating surface. The backend still keeps the emulator, memory, assembler and panel actions for the API and tests.
 
 ### Verified operating sequences
 
@@ -167,29 +157,19 @@ Typing data before the first `NEXT` also writes at the address. `PRE` moves to t
 3. Type the full hex value, then press `NEXT` or `PRE` to write it.
 4. Use `Shift`+`8/9/4/5/6/7/3` to jump to `H`, `L`, `PC`, `PC`, `SP`, `SP`, `I`.
 
-**Assemble and run an example**
+**Example programs in the backend**
 
-1. Choose an example from the **Examples** list in the System panel. It loads into the editor and assembles.
-2. Click **Run (F9)** or press `F9`. For keypad entry, use the memory editor sequences above.
-3. Open **Memory** or **Registers** to see the result.
-
-The six examples are: add two 8-bit numbers, subtract two 8-bit numbers, 2's complement, largest of an array, sum of an array, and 8-bit multiplication by repeated addition.
+The six examples are stored in `backend/trainer/examples.py`: add two 8-bit numbers, subtract two 8-bit numbers, 2's complement, largest of an array, sum of an array, and 8-bit multiplication by repeated addition. The example list is still available from `/api/examples`, but the trainer screen has no panel to load it; enter programs through the keypad.
 
 ## 7. Exam Mode
 
-Click **Exam Mode** in the top bar. The side panels, debug footer fields, Run/Step/Halt controls and their keyboard shortcuts are removed. The backend also rejects panel, memory-base and assembler requests while an exam is active.
+Click **Exam Mode** in the header. The screen keeps the same hardware, header and footer. There is no question text, timer, mark display, navigation or submit button. The backend exam session is still used and keeps its question bank, timer, marking and sanitised state, but this UI does not show it.
 
-- The exam has 6 questions, 29 marks in total, and a 20-minute timer.
-- Each question starts with fresh 64 KB RAM and its own input data shown in the exam bar.
-- The student programs the trainer with the physical keypad only, then clicks **Submit Answer** (after a confirmation prompt).
-- After a question is submitted, the keypad locks. The student can review the checks and expected/actual values for that question, then move to the next question.
-- Moving away from an unanswered question warns that its work will be discarded.
-- If time reaches zero, the current question is submitted automatically from the present CPU state and the exam finishes.
-- Marking is done by `backend/exam/evaluator.py` from the actual register, flag and memory state. Each check gives partial marks independently.
-- Expected answers and checks are only sent to the browser after submission.
-- When all questions are submitted (or on timeout), a summary table shows the score, percentage and per-question result. **Finish Exam & Return to Trainer** returns to Trainer Kit and resets the hardware.
-
-Leaving Exam Mode through the top bar during an active exam asks for confirmation and ends the exam. Already submitted answers are scored.
+- Entering Exam Mode starts a backend exam session silently, so the keypad works. If an exam was already active (for example after a page reload), the page returns to that session.
+- The student operates the processor only with the virtual keypad and display.
+- The backend rejects panel, memory-base and assembler messages while an exam is active.
+- When the 20-minute limit ends, the page learns from the backend that the exam is over. The keypad locks and the footer shows that the exam time is over.
+- Leaving Exam Mode through the header asks for confirmation and ends the backend exam. The trainer resets.
 
 ## 8. Project structure
 
@@ -215,15 +195,14 @@ backend/
     exam_manager.py        Exam start, navigation, timer, submission, summary
   tests/                   pytest suite (emulator, assembler, trainer, exam, session)
 frontend/
-  index.html               Page shell and help dialog
-  css/main.css             Layout, top bar, PCB, LED display, keypad, dialog
-  css/trainer.css          Trainer side panels, memory, editor
-  css/exam.css             Exam bar, feedback, summary, compact exam layout
+  index.html               Page shell: header, mode tabs, hardware, status footer
+  css/main.css             Laboratory theme, layout, PCB, LED display, keypad
+  css/trainer.css          Trainer Kit placeholder (side panels removed)
+  css/exam.css             Exam Mode placeholder (same hardware layout)
   js/display.js            Seven-segment display renderer and segment map
   js/keypad.js             Hardware DOM builder, SHIFT/display state
   js/keyboard.js           Physical keyboard mapping and held SHIFT
-  js/trainer.js            Registers, virtual 64 KB memory, editor, examples
-  js/exam.js               Exam start screen, question view, timer, summary
+  js/exam.js               Silent exam start, timeout check, no exam panel
   js/app.js                WebSocket, reconnect, mode switching, lock logic
 requirements.txt
 README.md
@@ -255,4 +234,4 @@ Responses are `init`, `state`, `exam`, `exam_exit`, `assembled` or `error`. Whil
 - **`INSD/DATA` and `DELD/DATA`.** Direct press is `DATA` (examine/enter memory). Shifted press is `INSD` or `DELD`.
 - **Safety limits.** A GO run stops after 1,000,000 steps or about 2 seconds, whichever comes first, so an infinite loop cannot freeze the server.
 - **One shared session.** The simulator is for one local user. Opening a second tab shows the same trainer and exam. Do not use it as a multi-user network server.
-- **Persistence.** RAM and exam state live in memory only. Restarting the server clears them. Programs can be saved to and loaded from `.asm` files with the System panel.
+- **Persistence.** RAM and exam state live in memory only. Restarting the server clears them. The removed panel actions (load/save assembly, run, step, halt, set clock, initialize) remain in the WebSocket API for tests and tools.
