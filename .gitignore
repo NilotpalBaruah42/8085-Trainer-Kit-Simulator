@@ -1,8 +1,52 @@
+# Python caches and build output
 __pycache__/
 *.py[cod]
+*.egg-info/
 .pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Virtual environments
 .venv/
 venv/
+env/
+
+# Secrets, credentials and private keys (never commit these)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+id_rsa*
+id_ed25519*
+.ssh/
+secrets.*
+credentials.*
+*secret*.json
+*credential*.json
+token*.json
+.netrc
+.htpasswd
+*.kdbx
+
+# Local databases and logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Local tool state, editor and OS files
 .freebuff/
 .cloud-attachments/
-*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.bak
+*.swp
