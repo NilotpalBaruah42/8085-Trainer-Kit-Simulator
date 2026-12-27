@@ -436,24 +436,33 @@ button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
 .cpu-status.exam .dot { background: var(--blue); }
 .cpu-status.ended .dot { background: var(--red); }
 
-/* Developer credit and icon-only social links */
-.footer-credits { display: inline-flex; align-items: center; gap: 8px; }
-.credit-text { color: var(--text-dim); font-size: 10.5px; letter-spacing: 0.01em; white-space: nowrap; }
+/* Developer credit and brand social links in the header */
+.topbar-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding: 0 6px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg);
+}
+.credit-text { color: var(--text); font-size: 12px; font-weight: 600; letter-spacing: 0.01em; white-space: nowrap; }
 .social-links { display: inline-flex; align-items: center; gap: 2px; }
 .social-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   border-radius: 3px;
-  opacity: 0.62;
-  transition: opacity 0.1s, filter 0.1s;
+  opacity: 0.95;
+  transition: opacity 0.1s, background 0.1s;
 }
-.social-link img { width: 16px; height: 16px; object-fit: contain; display: block; }
-.social-link:hover { opacity: 1; filter: brightness(1.25); }
+.social-link img { width: 17px; height: 17px; object-fit: contain; display: block; }
+.social-link:hover { opacity: 1; background: var(--surface-2); }
 .social-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
-.footer-sep { width: 1px; height: 13px; background: var(--border); }
+.topbar-sep { width: 1px; height: 18px; background: var(--border); }
 
 /* Portfolio under-construction popup */
 .popup-backdrop {
@@ -535,6 +544,11 @@ button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
 /* ------------------------------------------------------------------ */
 /* Responsive                                                          */
 /* ------------------------------------------------------------------ */
+@media (max-width: 1060px) {
+  .topbar { gap: 8px; padding: 0 10px; }
+  .brand h1 { font-size: 13px; }
+}
+
 @media (max-width: 760px) {
   .topbar {
     height: auto;
@@ -555,7 +569,11 @@ button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
     width: min(100%, 900px, calc((100dvh - 128px) * 1.23));
   }
   .statusbar { gap: 3px 10px; padding: 3px 10px; font-size: 10.5px; }
-  .footer-sep { display: none; }
+  .topbar-credit { gap: 6px; padding: 0 4px 0 9px; height: 30px; }
+  .credit-text { font-size: 11px; }
+  .social-link { width: 24px; height: 24px; }
+  .social-link img { width: 16px; height: 16px; }
+  .topbar-sep { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

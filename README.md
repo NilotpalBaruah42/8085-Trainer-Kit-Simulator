@@ -223,12 +223,12 @@ README.md
 
 ### Branding and social links
 
-The header uses the custom 8085 CPU icon beside the title and the Trainer Kit and Exam Mode navigation icons. The footer shows `Made by Nilotpal` with three icon-only links: GitHub, LinkedIn and the personal portfolio.
+The header uses the custom 8085 CPU icon beside the title and the Trainer Kit and Exam Mode navigation icons. The top right of the header shows `Made by Nilotpal` with three brand SVG icons: GitHub, LinkedIn and the personal portfolio.
 
 Edit `frontend/js/config.js` to set the links:
 
 - `GITHUB_URL` is set to this repository's GitHub profile (`NilotpalBaruah42`).
-- `LINKEDIN_URL` is empty. Clicking the LinkedIn icon shows a short message until a URL is set.
+- `LINKEDIN_URL` is set to the LinkedIn profile; clicking the icon opens it in a new tab.
 - `PORTFOLIO_URL` is empty. While it is empty, the portfolio icon opens the under-construction popup. Set it to a full `http(s)` URL to open the live portfolio in a new tab instead.
 
 The icon files are PNG crops taken from the supplied brand identity sheet (dark and light halves), with transparent backgrounds. Replace a file with an exported SVG or higher-resolution PNG of the same name to upgrade it without code changes.

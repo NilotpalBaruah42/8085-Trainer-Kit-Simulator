@@ -11,8 +11,7 @@
 window.SiteConfig = {
   // Taken from this project's GitHub remote (origin).
   GITHUB_URL: "https://github.com/NilotpalBaruah42",
-  // TODO: add your LinkedIn profile URL, for example "https://www.linkedin.com/in/<your-id>".
-  LINKEDIN_URL: "",
+  LINKEDIN_URL: "https://www.linkedin.com/in/nilotpal-kashyap-baruah-bb8a5232a/",
   // TODO: add your portfolio URL here when the site is live.
   PORTFOLIO_URL: ""
 };
