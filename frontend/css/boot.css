@@ -1,0 +1,218 @@
+/* 8085 boot screen: shown until the trainer kit hardware is built. */
+.boot-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background:
+    radial-gradient(700px 420px at 50% 42%, rgba(30, 40, 52, 0.55), transparent 72%),
+    var(--bg);
+  opacity: 1;
+  transition: opacity 0.45s ease;
+}
+
+.boot-screen.done { opacity: 0; pointer-events: none; }
+
+/* Faint lab grid backdrop */
+.boot-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(160, 160, 160, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(160, 160, 160, 0.05) 1px, transparent 1px);
+  background-size: 42px 42px;
+  mask-image: radial-gradient(circle at 50% 45%, #000 0%, transparent 70%);
+  -webkit-mask-image: radial-gradient(circle at 50% 45%, #000 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.boot-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(560px, 100%);
+  text-align: center;
+}
+
+.boot-svg {
+  width: min(440px, 82vw);
+  height: auto;
+  overflow: visible;
+}
+
+/* Circuit traces and moving signal pulses */
+.boot-svg .trace {
+  fill: none;
+  stroke: #2c343c;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.boot-svg .pulse {
+  fill: none;
+  stroke: #ff4d3d;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 10 170;
+  stroke-dashoffset: 180;
+  filter: drop-shadow(0 0 4px rgba(255, 77, 61, 0.85));
+  animation: boot-flow 1.9s linear infinite;
+  animation-delay: var(--d, 0s);
+}
+
+.boot-svg .pin {
+  stroke: #8a949e;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  animation: boot-pin 1.25s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+
+.boot-svg .chip-body {
+  fill: #11151a;
+  stroke: #4a5560;
+  stroke-width: 2;
+  animation: boot-chip 1.7s ease-in-out infinite;
+}
+
+.boot-svg .chip-core {
+  fill: #151a20;
+  stroke: #343a40;
+  stroke-width: 1;
+}
+
+.boot-svg .chip-label {
+  fill: #e8e8e8;
+  font-family: var(--mono);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.boot-svg .chip-led {
+  fill: #ff3b2f;
+  animation: boot-led 0.9s steps(1) infinite;
+}
+
+.boot-svg .bus-dot { fill: #ff4d3d; }
+
+@keyframes boot-flow {
+  from { stroke-dashoffset: 180; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes boot-pin {
+  0%, 100% { stroke: #59636e; opacity: 0.55; }
+  50% { stroke: #d7dde3; opacity: 1; }
+}
+
+@keyframes boot-chip {
+  0%, 100% { stroke: #4a5560; filter: drop-shadow(0 0 0 rgba(255, 59, 47, 0)); }
+  50% { stroke: #b8453a; filter: drop-shadow(0 0 10px rgba(255, 59, 47, 0.35)); }
+}
+
+@keyframes boot-led {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.15; }
+}
+
+.boot-title {
+  margin-top: 4px;
+  color: var(--text);
+  font-size: clamp(15px, 2.3vw, 20px);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.boot-log {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.boot-log span {
+  opacity: 0.25;
+  animation: boot-line 2.8s steps(1) infinite;
+  animation-delay: var(--d, 0s);
+}
+
+.boot-log span::before { content: "▸ "; color: #6b7680; }
+
+@keyframes boot-line {
+  0% { opacity: 0.25; color: var(--text-dim); }
+  6%, 92% { opacity: 1; color: var(--text); }
+  100% { opacity: 0.25; color: var(--text-dim); }
+}
+
+.boot-bar {
+  position: relative;
+  width: min(340px, 74vw);
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #1c2127;
+  box-shadow: 0 0 0 1px #2c343c;
+}
+
+.boot-bar span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 38%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #7a221c, #ff3b2f 55%, #ff8a7e);
+  box-shadow: 0 0 8px rgba(255, 59, 47, 0.6);
+  animation: boot-bar 1.5s ease-in-out infinite;
+}
+
+@keyframes boot-bar {
+  0% { left: -40%; }
+  50% { left: 50%; }
+  100% { left: 100%; }
+}
+
+.boot-status {
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.boot-status::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 11px;
+  margin-left: 6px;
+  vertical-align: -1px;
+  background: #ff3b2f;
+  animation: boot-led 0.8s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-svg .pulse,
+  .boot-svg .pin,
+  .boot-svg .chip-body,
+  .boot-svg .chip-led,
+  .boot-log span,
+  .boot-bar span,
+  .boot-status::after {
+    animation: none;
+  }
+  .boot-log span { opacity: 1; }
+  .boot-bar span { left: 31%; }
+}

@@ -17,7 +17,27 @@
   let toastTimer = null;
   const RECONNECT_MS = 1200;
 
+  // Boot screen: stays visible until the trainer hardware is built, with a
+  // short minimum time so the animation is always seen.
+  const BOOT_MIN_MS = 1100;
+  let bootShownAt = (window.performance && performance.now) ? performance.now() : Date.now();
+
   function $(id) { return document.getElementById(id); }
+
+  function bootElapsed() {
+    const now = (window.performance && performance.now) ? performance.now() : Date.now();
+    return now - bootShownAt;
+  }
+
+  function hideBootScreen() {
+    const boot = $("boot-screen");
+    if (!boot || boot.classList.contains("done")) return;
+    const wait = Math.max(0, BOOT_MIN_MS - bootElapsed());
+    window.setTimeout(function () {
+      boot.classList.add("done");
+      window.setTimeout(function () { boot.classList.add("hidden"); }, 500);
+    }, wait);
+  }
 
   // ------------------------------------------------------------------
   // WebSocket
@@ -229,6 +249,7 @@
       setMode(targetMode, true);
       applyExam(message.exam);
       applyState(message.state);
+      hideBootScreen();
       return;
     }
 
@@ -402,6 +423,15 @@
     bindPortfolioPopup();
     setMode("trainer", true);
     connect();
+    window.setTimeout(function () {
+      const boot = $("boot-screen");
+      const status = $("boot-status");
+      if (boot && !boot.classList.contains("done") && !window.Keypad.isBuilt() && status) {
+        status.textContent = App.connected
+          ? "Waiting for trainer kit link"
+          : "Connecting to simulator";
+      }
+    }, 6000);
   }
 
   if (document.readyState === "loading") {

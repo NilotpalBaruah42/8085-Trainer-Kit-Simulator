@@ -202,6 +202,7 @@ frontend/
   css/main.css             Laboratory theme, layout, PCB, LED display, keypad, footer, popup
   css/trainer.css          Trainer Kit placeholder (side panels removed)
   css/exam.css             Exam Mode placeholder (same hardware layout)
+  css/boot.css             Boot screen shown while the trainer hardware loads
   js/display.js            Seven-segment display renderer and segment map
   js/keypad.js             Hardware DOM builder, SHIFT/display state
   js/keyboard.js           Physical keyboard mapping and held SHIFT
