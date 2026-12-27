@@ -229,7 +229,6 @@ Responses are `init`, `state`, `exam`, `exam_exit`, `assembled` or `error`. Whil
 ## 9. Notes and documented choices
 
 - **Opcodes.** All 246 documented 8085 opcodes are implemented. Undocumented opcodes (`08, 10, 18, 28, 38, CB, D9, DD, ED, FD`) raise an illegal-instruction error. The flag register uses the 8085 fixed-bit layout: `S Z 0 AC 0 P 1 CY`; F resets to `02H`.
-- **Exam question bank.** The bank of six questions and their marks lives only in `backend/exam/question_bank.py`. Teachers can edit this file to change questions, input data, checks or marks. Restart the server after edits.
 - **Advanced monitor commands.** Sequences that are less certain for this trainer family are kept in one table (`CMD_SPECS` and handlers in `backend/trainer/operations.py`): `FILL`, block move (`B.M.`/`REL`), compare (`MEMC`), insert (`INS`/`INSD`), delete (`DEL`/`DELD`) and string search (`STRNG`). Fields advance automatically when full. `FILL` runs GO only in the GO prompt; elsewhere it starts a fill range. `MEMC` shows `PASS` or `FAIL`.
 - **`INSD/DATA` and `DELD/DATA`.** Direct press is `DATA` (examine/enter memory). Shifted press is `INSD` or `DELD`.
 - **Safety limits.** A GO run stops after 1,000,000 steps or about 2 seconds, whichever comes first, so an infinite loop cannot freeze the server.
