@@ -1,6 +1,6 @@
 # Intel 8085 Trainer Kit Simulator
 
-A local, browser-based Intel 8085 Microprocessor Trainer Kit for engineering laboratories. The front end looks and works like the physical trainer: a red seven-segment LED display, a maroon display bezel on a green PCB, and a 28-key keypad with pink function keys and near-black hex keys.
+A browser-based Intel 8085 Microprocessor Trainer Kit for engineering laboratories. The front end looks and works like the physical trainer: a red seven-segment LED display, a maroon display bezel on a green PCB, and a 28-key keypad with pink function keys and near-black hex keys. It runs locally and on Render's free tier.
 
 The processor is a real Python emulator. All registers, flags, memory, instruction execution, cycle counts and examination marking run on the Python side. The browser sends key presses over a WebSocket and only draws what the backend reports.
 
@@ -17,11 +17,12 @@ There are exactly two primary modes:
 - A modern browser with WebSocket support.
 - On Windows, use `py` if `python` is not set up. On Linux/macOS use `python3`.
 
-Dependencies are listed in `requirements.txt`:
+Runtime dependencies are listed in `requirements.txt`:
 
 - `fastapi` — HTTP and WebSocket server.
 - `uvicorn[standard]` — ASGI server, includes `websockets`.
-- `pytest` and `httpx` — automated tests and HTTP test client.
+
+Test dependencies are listed in `requirements-dev.txt` (`pytest` and `httpx`).
 
 ## 2. Setup
 
@@ -29,10 +30,10 @@ Open a terminal in the project folder.
 
 ```bash
 # Windows (user install; no administrator rights needed)
-py -m pip install --user -r requirements.txt
+py -m pip install --user -r requirements-dev.txt
 
 # Linux / macOS
-python3 -m pip install --user -r requirements.txt
+python3 -m pip install --user -r requirements-dev.txt
 ```
 
 An optional virtual environment is also fine:
@@ -58,7 +59,7 @@ py backend/main.py
 
 Open <http://127.0.0.1:8000> in a browser.
 
-The server binds to loopback only (`127.0.0.1`), so it is local to this computer. One local user is assumed. All open browser tabs share one trainer session and one exam session. If the connection drops, the page reconnects and resynchronises automatically.
+The server binds to loopback only (`127.0.0.1`) in this local command. Every WebSocket connection creates its own emulator session: its own 8085 CPU, registers, flags, 64 KB memory, trainer state and exam state. Open tabs and other visitors never share CPU or memory. If the connection drops, the page reconnects automatically and starts a fresh session; the old session is released when its socket closes.
 
 ## 4. Run the automated tests
 
@@ -72,7 +73,7 @@ The suite covers:
 - Assembler directives (`ORG`, `DB`, `DW`, `DS`, `EQU`, `END`), labels, forward references, number formats, every mnemonic, and diagnostics (`test_assembler.py`).
 - 28-key layout, SHIFT latch and held SHIFT, display model and segment map, `EXMEM`/`DATA`, `GO`/`FILL`, `SI`, `EXREG`, `NEXT`/`PRE`, block commands, examples, and Exam Mode key restriction (`test_trainer.py`).
 - Exam start, navigation, sanitised state (no expected answers before submission), timing, partial marking from real CPU/memory state, and finish/exit (`test_exam.py`).
-- HTTP routes, static assets, full WebSocket Trainer and Exam flows, backend blocking of panels during an exam, and reconnect resynchronisation (`test_session.py`).
+- HTTP routes, `/health`, static assets, full WebSocket Trainer and Exam flows, backend blocking of panels during an exam, fresh sessions on reconnect, and isolation between two visitors (`test_session.py`).
 
 ## 5. Hardware layout
 
@@ -195,18 +196,42 @@ backend/
     exam_manager.py        Exam start, navigation, timer, submission, summary
   tests/                   pytest suite (emulator, assembler, trainer, exam, session)
 frontend/
-  index.html               Page shell: header, mode tabs, hardware, status footer
-  css/main.css             Laboratory theme, layout, PCB, LED display, keypad
+  index.html               Page shell: header, mode tabs, hardware, status footer, portfolio popup
+  favicon.ico              Browser favicon (from the 8085 app icon)
+  site.webmanifest         App name, theme colour and install icons
+  css/main.css             Laboratory theme, layout, PCB, LED display, keypad, footer, popup
   css/trainer.css          Trainer Kit placeholder (side panels removed)
   css/exam.css             Exam Mode placeholder (same hardware layout)
   js/display.js            Seven-segment display renderer and segment map
   js/keypad.js             Hardware DOM builder, SHIFT/display state
   js/keyboard.js           Physical keyboard mapping and held SHIFT
   js/exam.js               Silent exam start, timeout check, no exam panel
-  js/app.js                WebSocket, reconnect, mode switching, lock logic
-requirements.txt
+  js/config.js             GITHUB_URL, LINKEDIN_URL and PORTFOLIO_URL settings
+  js/app.js                WebSocket, reconnect, mode switching, lock logic, social links
+  assets/icons/
+    brand/                 app-icon.png, app-icon-light.png (for dark UI),
+                           app-icon-dark.png (for light backgrounds), favicons, touch icon
+    navigation/            trainer-kit.png, exam-mode.png
+    hardware/              processor, memory, registers, assembly, seven-segment,
+                           hexadecimal-keypad, digital-electronics, hardware-simulation
+    social/                github.png, linkedin.png, website.png
+requirements.txt           Runtime dependencies (installed by Render)
+requirements-dev.txt       Test dependencies (pytest, httpx)
+render.yaml                Render Blueprint: free Python Web Service, health check /health
 README.md
 ```
+
+### Branding and social links
+
+The header uses the custom 8085 CPU icon beside the title and the Trainer Kit and Exam Mode navigation icons. The footer shows `Made by Nilotpal` with three icon-only links: GitHub, LinkedIn and the personal portfolio.
+
+Edit `frontend/js/config.js` to set the links:
+
+- `GITHUB_URL` is set to this repository's GitHub profile (`NilotpalBaruah42`).
+- `LINKEDIN_URL` is empty. Clicking the LinkedIn icon shows a short message until a URL is set.
+- `PORTFOLIO_URL` is empty. While it is empty, the portfolio icon opens the under-construction popup. Set it to a full `http(s)` URL to open the live portfolio in a new tab instead.
+
+The icon files are PNG crops taken from the supplied brand identity sheet (dark and light halves), with transparent backgrounds. Replace a file with an exported SVG or higher-resolution PNG of the same name to upgrade it without code changes.
 
 ### WebSocket protocol
 
@@ -232,5 +257,32 @@ Responses are `init`, `state`, `exam`, `exam_exit`, `assembled` or `error`. Whil
 - **Advanced monitor commands.** Sequences that are less certain for this trainer family are kept in one table (`CMD_SPECS` and handlers in `backend/trainer/operations.py`): `FILL`, block move (`B.M.`/`REL`), compare (`MEMC`), insert (`INS`/`INSD`), delete (`DEL`/`DELD`) and string search (`STRNG`). Fields advance automatically when full. `FILL` runs GO only in the GO prompt; elsewhere it starts a fill range. `MEMC` shows `PASS` or `FAIL`.
 - **`INSD/DATA` and `DELD/DATA`.** Direct press is `DATA` (examine/enter memory). Shifted press is `INSD` or `DELD`.
 - **Safety limits.** A GO run stops after 1,000,000 steps or about 2 seconds, whichever comes first, so an infinite loop cannot freeze the server.
-- **One shared session.** The simulator is for one local user. Opening a second tab shows the same trainer and exam. Do not use it as a multi-user network server.
+- **Separate sessions.** Each WebSocket connection gets a new emulator session. Two tabs or two visitors do not see each other's CPU, memory or exam. Sessions live only in that connection's memory and are released when it disconnects. Refreshing the page or reconnecting after a sleep starts a new session; previous work in that tab is not restored.
 - **Persistence.** RAM and exam state live in memory only. Restarting the server clears them. The removed panel actions (load/save assembly, run, step, halt, set clock, initialize) remain in the WebSocket API for tests and tools.
+
+## 10. Deploy on Render (free tier)
+
+The repository contains `render.yaml` (a Render Blueprint) for one free Python Web Service:
+
+- Runtime: Python (`PYTHON_VERSION` = `3.12.6`).
+- Branch: `main`.
+- Build command: `pip install -r requirements.txt`.
+- Start command: `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`.
+- Health check path: `/health` (also `/api/health`).
+- Plan: `free`. No database, disk or paid service is used.
+
+Steps:
+
+1. Push the repository to GitHub.
+2. In Render, choose **New + → Blueprint**, select the repository and apply it. Render creates `8085-trainer-kit-simulator` from `render.yaml`.
+3. Wait for the build to finish. Open the service URL shown by Render (`https://<service-name>.onrender.com`).
+
+Render sets `PORT` at runtime. The frontend uses same-origin URLs only: HTTP and static assets load from the page origin, and the WebSocket uses `wss://` when the page is HTTPS. No hardcoded localhost URL is used.
+
+Free-tier behaviour:
+
+- The service sleeps after about 15 minutes without traffic. The first request after that starts a cold start of about 30-60 seconds. Reload the page if the first request times out.
+- The filesystem is ephemeral and memory is small. RAM and exam state are kept only in each connection's Python session, which is released on disconnect.
+- Render restarts close WebSockets. The page reconnects on its own, with a fresh session.
+- Do not store secrets in the repository. No environment secrets are needed for this app.
+

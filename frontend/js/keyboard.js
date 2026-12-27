@@ -54,6 +54,10 @@
   }
 
   function onKeyDown(event) {
+    // A dialog (portfolio message) owns the keyboard while it is open.
+    const dialog = document.getElementById("portfolio-popup");
+    if (dialog && !dialog.classList.contains("hidden")) return;
+
     const target = event.target;
     const typing = isTypingTarget(target);
 

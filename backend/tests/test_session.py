@@ -94,6 +94,10 @@ def test_http_health_examples_and_index():
     with TestClient(app) as client:
         health = client.get("/api/health")
         assert health.status_code == 200 and health.json()["status"] == "ok"
+        root_health = client.get("/health")
+        assert root_health.status_code == 200 and root_health.json()["status"] == "ok"
+        assert root_health.json()["name"] == "8085 Trainer Kit Simulator"
+        assert client.get("/health").headers["content-type"].startswith("application/json")
         examples = client.get("/api/examples").json()["examples"]
         assert len(examples) == 6 and all({"id", "name", "code"} <= set(e) for e in examples)
         index = client.get("/")
@@ -206,7 +210,7 @@ def test_websocket_full_trainer_and_exam_flow():
             assert ws.receive_json() == {"type": "pong"}
 
 
-def test_websocket_handles_invalid_json_and_reconnects_with_shared_state():
+def test_websocket_handles_invalid_json_and_reconnect_starts_fresh_session():
     app = create_app()
     with TestClient(app) as client:
         with client.websocket_connect("/ws") as ws:
@@ -221,9 +225,74 @@ def test_websocket_handles_invalid_json_and_reconnects_with_shared_state():
                 ws.send_json({"type": "key", "key": digit})
                 last = ws.receive_json()
             assert last["state"]["display_text"] == "200- --"
-        # State is shared: a new connection resumes the same session.
+        # A new connection gets its own fresh session; it does not see the old one.
         with client.websocket_connect("/ws") as ws2:
             init = ws2.receive_json()
             assert init["type"] == "init"
-            assert init["state"]["state"] == "exmem_addr"
-            assert init["state"]["display_text"] == "200- --"
+            assert init["state"]["state"] == "ready"
+            assert init["state"]["display_text"] == "C 08"
+            assert init["state"]["registers"]["SP"] == 0xFFFF
+            assert init["exam"]["active"] is False
+
+
+def test_websocket_sessions_are_isolated_between_visitors():
+    app = create_app()
+    with TestClient(app) as client:
+        with client.websocket_connect("/ws") as first:
+            init_a = first.receive_json()
+            assert init_a["state"]["state"] == "ready"
+            with client.websocket_connect("/ws") as second:
+                init_b = second.receive_json()
+                assert init_b["state"]["state"] == "ready"
+                assert init_b["state"]["display_text"] == "C 08"
+
+                # Visitor A loads a program and runs it; visitor B must not change.
+                source = "ORG 2000H\nLXI H, 2050H\nMOV A, M\nHLT\nORG 2050H\nDB 77H\n"
+                first.send_json({"type": "panel", "action": "load_asm", "source": source})
+                assert first.receive_json()["ok"] is True
+                first.send_json({"type": "panel", "action": "run"})
+                run_a = first.receive_json()
+                assert run_a["state"]["registers"]["A"] == 0x77
+
+                # Visitor B still has a clean CPU, memory and display.
+                second.send_json({"type": "key", "key": "rel"})
+                b_state = second.receive_json()["state"]
+                assert b_state["state"] == "exmem_addr"
+                assert b_state["registers"]["A"] == 0x00
+                assert b_state["registers"]["PC"] == 0x0000
+                assert b_state["registers"]["SP"] == 0xFFFF
+                assert b_state["memory"]["rows"][0]["addr"] == 0
+                assert b_state["memory"]["rows"][0]["bytes"] == [0] * 8
+                assert b_state["display_text"] == "---- --"
+
+                # Visitor B writes 99H to the same address. A's memory keeps 77H.
+                second.send_json({"type": "panel", "action": "load_asm", "source": "ORG 2050H\nDB 99H\n"})
+                assert second.receive_json()["ok"] is True
+
+                def byte_at(state, addr):
+                    row = next(r for r in state["memory"]["rows"] if r["addr"] <= addr < r["addr"] + len(r["bytes"]))
+                    return row["bytes"][addr - row["addr"]]
+
+                first.send_json({"type": "panel", "action": "reset"})
+                a_reset = first.receive_json()["state"]
+                assert a_reset["state"] == "ready"
+                second.send_json({"type": "panel", "action": "reset"})
+                b_reset = second.receive_json()["state"]
+                assert byte_at(a_reset, 0x2050) == 0x77
+                assert byte_at(b_reset, 0x2050) == 0x99
+                # A's program bytes at 2000H exist; B never loaded them.
+                assert a_reset["memory"]["base"] == 0x1FF0
+                assert byte_at(a_reset, 0x2000) == 0x21
+                assert b_reset["memory"]["base"] == 0x2040
+
+                # Visitor A's exam session is separate from visitor B's.
+                first.send_json({"type": "exam_start"})
+                assert first.receive_json()["exam"]["active"] is True
+                second.send_json({"type": "ping"})
+                assert second.receive_json() == {"type": "pong"}
+                second.send_json({"type": "panel", "action": "initialize"})
+                b_reset = second.receive_json()
+                assert b_reset["type"] == "state" and "registers" in b_reset["state"]
+                first.send_json({"type": "exam_exit"})
+                assert first.receive_json()["type"] == "exam_exit"
+

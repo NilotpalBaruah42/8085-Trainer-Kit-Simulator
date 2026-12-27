@@ -4,7 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Local Intel 8085 Microprocessor Trainer Kit Simulator with Trainer Kit and Exam Mode.">
+  <meta name="theme-color" content="#080a0d">
   <title>8085 Trainer Kit Simulator</title>
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/brand/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/brand/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/brand/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/trainer.css">
   <link rel="stylesheet" href="css/exam.css">
@@ -12,19 +18,13 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <svg class="brand-icon" viewBox="0 0 48 48" aria-hidden="true">
-        <rect x="13" y="13" width="22" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/>
-        <rect x="18" y="18" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2"/>
-        <g stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-          <path d="M18 13V7M24 13V7M30 13V7M18 41v-6M24 41v-6M30 41v-6M13 18H7M13 24H7M13 30H7M41 18h-6M41 24h-6M41 30h-6"/>
-        </g>
-      </svg>
+      <img class="brand-icon" src="assets/icons/brand/app-icon-light.png" width="28" height="28" alt="">
       <h1>8085 Trainer Kit Simulator</h1>
     </div>
 
     <nav class="primary-nav" aria-label="Primary navigation">
-      <button type="button" class="nav-btn active" id="nav-trainer" data-mode="trainer" aria-current="page">Trainer Kit</button>
-      <button type="button" class="nav-btn" id="nav-exam" data-mode="exam">Exam Mode</button>
+      <button type="button" class="nav-btn active" id="nav-trainer" data-mode="trainer" aria-current="page"><img class="nav-icon" src="assets/icons/navigation/trainer-kit.png" width="16" height="16" alt="">Trainer Kit</button>
+      <button type="button" class="nav-btn" id="nav-exam" data-mode="exam"><img class="nav-icon" src="assets/icons/navigation/exam-mode.png" width="16" height="16" alt="">Exam Mode</button>
     </nav>
 
     <div class="topbar-right">
@@ -37,11 +37,29 @@
   </main>
 
   <footer class="statusbar">
-    <span class="status-item">Display: <b id="status-display">C 08</b></span>
-    <span class="status-item" id="mode-item"><b id="status-mode">Mode: Trainer Kit</b></span>
+    <span class="status-item"><img class="status-icon" src="assets/icons/hardware/seven-segment.png" alt="" aria-hidden="true">Display: <b id="status-display">C 08</b></span>
+    <span class="status-item" id="mode-item"><img class="status-icon" id="status-mode-icon" src="assets/icons/navigation/trainer-kit.png" alt="" aria-hidden="true"><b id="status-mode">Mode: Trainer Kit</b></span>
     <span class="status-spacer"></span>
-    <span class="status-item cpu-status" id="cpu-status"><i class="dot"></i><b id="status-cpu">8085 Ready</b></span>
+    <span class="footer-credits">
+      <span class="credit-text">Made by Nilotpal</span>
+      <span class="social-links">
+        <a class="social-link" id="social-github" href="#" target="_blank" rel="noopener noreferrer" title="GitHub profile" aria-label="GitHub profile"><img src="assets/icons/social/github.png" alt="" aria-hidden="true"></a>
+        <a class="social-link" id="social-linkedin" href="#" target="_blank" rel="noopener noreferrer" title="LinkedIn profile" aria-label="LinkedIn profile"><img src="assets/icons/social/linkedin.png" alt="" aria-hidden="true"></a>
+        <a class="social-link" id="social-portfolio" href="#" role="button" aria-haspopup="dialog" aria-controls="portfolio-popup" title="Personal portfolio" aria-label="Personal portfolio"><img src="assets/icons/social/website.png" alt="" aria-hidden="true"></a>
+      </span>
+    </span>
+    <span class="footer-sep" aria-hidden="true"></span>
+    <span class="status-item cpu-status" id="cpu-status"><img class="status-icon" src="assets/icons/hardware/processor.png" alt="" aria-hidden="true"><i class="dot"></i><b id="status-cpu">8085 Ready</b></span>
   </footer>
+
+  <div id="portfolio-popup" class="popup-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="portfolio-popup-text">
+    <div class="popup-card">
+      <img class="popup-icon" src="assets/icons/social/website.png" width="34" height="34" alt="" aria-hidden="true">
+      <p class="popup-text" id="portfolio-popup-text">Well... this website is still under construction. Nilotpal is probably debugging something again. 💀</p>
+      <p class="popup-subtext">Come back soon!</p>
+      <button type="button" class="popup-close" id="portfolio-popup-close" aria-label="Close portfolio message">×</button>
+    </div>
+  </div>
 
   <div id="conn-banner" class="conn-banner hidden" role="status">Local simulator is not connected. Reconnecting…</div>
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
@@ -50,6 +68,7 @@
   <script src="js/keypad.js"></script>
   <script src="js/keyboard.js"></script>
   <script src="js/exam.js"></script>
+  <script src="js/config.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -2,6 +2,9 @@
 
 Run locally from the project root:
     python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+
+On Render (or any Linux host), bind all interfaces and use the assigned port:
+    uvicorn backend.main:app --host 0.0.0.0 --port $PORT
 """
 
 import json
@@ -20,23 +23,32 @@ from fastapi.responses import JSONResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from .exam.exam_manager import ExamError  # noqa: E402
-from .session import AppSession, handle_message
-from .trainer.examples import EXAMPLES
+from .session import AppSession, handle_message  # noqa: E402
+from .trainer.examples import EXAMPLES  # noqa: E402
 
 logger = logging.getLogger("trainer8085")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
 
+APP_NAME = "8085 Trainer Kit Simulator"
+APP_VERSION = "1.0.0"
+
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="8085 Trainer Kit Simulator", version="1.0.0")
-    session = AppSession()
-    app.state.session = session
+    app = FastAPI(title=APP_NAME, version=APP_VERSION)
+
+    def health_payload():
+        return {"status": "ok", "name": APP_NAME, "version": APP_VERSION}
+
+    @app.get("/health")
+    async def health():
+        # Lightweight health check for Render and uptime monitors.
+        return health_payload()
 
     @app.get("/api/health")
-    async def health():
-        return {"status": "ok", "name": "8085 Trainer Kit Simulator", "version": "1.0.0"}
+    async def api_health():
+        return health_payload()
 
     @app.get("/api/examples")
     async def examples():
@@ -44,6 +56,9 @@ def create_app() -> FastAPI:
 
     @app.websocket("/ws")
     async def websocket_endpoint(websocket: WebSocket):
+        # Each WebSocket connection owns its own emulator, memory and exam
+        # session. Mutable CPU state is never shared between visitors.
+        session = AppSession()
         await websocket.accept()
         try:
             async with session.lock:
@@ -67,7 +82,7 @@ def create_app() -> FastAPI:
         except WebSocketDisconnect:
             return
 
-    # Static frontend is mounted last so /api and /ws keep priority.
+    # Static frontend is mounted last so /api, /health and /ws keep priority.
     if FRONTEND_DIR.is_dir():
         app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
 
@@ -82,5 +97,7 @@ if __name__ == "__main__":
 
     import uvicorn
 
+    # 0.0.0.0 allows containers and hosted platforms (Render) to reach the app.
+    # PORT is set by Render; 8000 is the local default.
     port = int(os.environ.get("PORT", "8000"))
-    uvicorn.run(app, host="127.0.0.1", port=port, reload=False)
+    uvicorn.run(app, host="0.0.0.0", port=port, reload=False)

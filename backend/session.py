@@ -1,8 +1,9 @@
-"""Shared application session and WebSocket message handling.
+"""Application session and WebSocket message handling.
 
-One local user is assumed, so all browser connections share the same trainer,
-CPU and examination session.  Messages are handled under one asyncio lock and
-in arrival order, which keeps rapid key presses in sequence with no polling.
+Each WebSocket connection creates its own AppSession, so every visitor gets
+an independent trainer, 8085 CPU, 64 KB memory and examination session.
+Messages for one connection are handled under that session's asyncio lock in
+arrival order, which keeps rapid key presses in sequence with no polling.
 """
 
 import asyncio
