@@ -208,6 +208,11 @@
     });
 
     if (window.ExamUI) window.ExamUI.showForMode(normalized);
+    // Opcode reference exists only in Trainer Kit. Exam Mode has no trace of it.
+    if (window.OpcodeReference) {
+      if (normalized === "trainer") window.OpcodeReference.mount($("app"));
+      else window.OpcodeReference.unmount();
+    }
     if (changed) {
       updateHardware();
       updateFooter();
@@ -309,85 +314,6 @@
     }
   }
 
-  // ------------------------------------------------------------------
-  // Social links and portfolio popup
-  // ------------------------------------------------------------------
-  function isConfiguredUrl(url) {
-    return typeof url === "string" && /^https?:\/\//i.test(url.trim());
-  }
-
-  function bindSocial() {
-    const cfg = window.SiteConfig || {};
-    const profiles = [
-      { el: $("social-github"), url: cfg.GITHUB_URL, label: "GitHub" },
-      { el: $("social-linkedin"), url: cfg.LINKEDIN_URL, label: "LinkedIn" }
-    ];
-    profiles.forEach(function (profile) {
-      if (!profile.el) return;
-      if (isConfiguredUrl(profile.url)) {
-        profile.el.href = profile.url.trim();
-        profile.el.target = "_blank";
-        profile.el.rel = "noopener noreferrer";
-        return;
-      }
-      profile.el.href = "#";
-      profile.el.addEventListener("click", function (event) {
-        event.preventDefault();
-        toast(profile.label + " profile link is not set yet.", "info");
-      });
-    });
-
-    const portfolio = $("social-portfolio");
-    if (!portfolio) return;
-    if (isConfiguredUrl(cfg.PORTFOLIO_URL)) {
-      // A live portfolio URL replaces the temporary popup.
-      portfolio.href = cfg.PORTFOLIO_URL.trim();
-      portfolio.target = "_blank";
-      portfolio.rel = "noopener noreferrer";
-      portfolio.removeAttribute("role");
-      portfolio.removeAttribute("aria-haspopup");
-      portfolio.removeAttribute("aria-controls");
-    } else {
-      portfolio.addEventListener("click", function (event) {
-        event.preventDefault();
-        openPortfolio();
-      });
-    }
-  }
-
-  function openPortfolio() {
-    const popup = $("portfolio-popup");
-    if (!popup) return;
-    popup.classList.remove("hidden");
-    const closeBtn = $("portfolio-popup-close");
-    if (closeBtn) closeBtn.focus();
-  }
-
-  function closePortfolio() {
-    const popup = $("portfolio-popup");
-    if (!popup || popup.classList.contains("hidden")) return;
-    popup.classList.add("hidden");
-    const portfolio = $("social-portfolio");
-    if (portfolio) portfolio.focus();
-  }
-
-  function bindPortfolioPopup() {
-    const popup = $("portfolio-popup");
-    if (!popup) return;
-    const closeBtn = $("portfolio-popup-close");
-    if (closeBtn) closeBtn.addEventListener("click", closePortfolio);
-    popup.addEventListener("click", function (event) {
-      if (event.target === popup) closePortfolio();
-    });
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && !popup.classList.contains("hidden")) {
-        event.preventDefault();
-        event.stopPropagation();
-        closePortfolio();
-      }
-    }, true);
-  }
-
   function bindUi() {
     const navTrainer = $("nav-trainer");
     const navExam = $("nav-exam");
@@ -419,8 +345,6 @@
     if (window.ExamUI) window.ExamUI.init();
     window.KeyboardInput.init();
     bindUi();
-    bindSocial();
-    bindPortfolioPopup();
     setMode("trainer", true);
     connect();
     window.setTimeout(function () {

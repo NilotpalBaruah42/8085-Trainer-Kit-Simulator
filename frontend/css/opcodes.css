@@ -1,0 +1,156 @@
+/* 8085 Opcode Reference: compact laboratory reference panel inside Trainer Kit.
+   Mounted only in Trainer Kit mode; Exam Mode never contains this element. */
+.opcode-panel {
+  width: min(100%, 900px);
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.opcode-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 8px 12px 6px;
+  border-bottom: 1px solid var(--border);
+}
+.opcode-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--text);
+}
+.opcode-note {
+  font-size: 10.5px;
+  color: var(--text-dim);
+  line-height: 1.35;
+}
+
+.opcode-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 8px 12px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+.opcode-search-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.opcode-search {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 360px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.opcode-search::placeholder { color: #6f7780; }
+.opcode-search:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
+.opcode-clear {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.opcode-clear:hover { background: #242a31; }
+.opcode-clear:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.opcode-count {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.opcode-table-wrap {
+  max-height: 228px;
+  overflow: auto;
+  background: var(--bg);
+}
+.opcode-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.opcode-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0;
+  background: #12161b;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+.opcode-sort {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.opcode-sort:hover { color: var(--text); }
+.opcode-sort:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.opcode-table tbody td {
+  padding: 4px 10px;
+  border-bottom: 1px solid #1c2127;
+  color: var(--text);
+  vertical-align: top;
+}
+.opcode-table tbody tr:hover td { background: #12161b; }
+.op-col-hex, .op-col-mnemonic { width: 14%; }
+.op-col-operand { width: 22%; }
+.opcode-table td.op-hex { font-weight: 700; color: var(--text); }
+.opcode-table td.op-operand { color: #cfd4d9; }
+.opcode-table td.op-category { color: var(--text-dim); font-family: var(--sans); font-size: 11px; }
+.op-empty {
+  padding: 18px 10px !important;
+  color: var(--text-dim) !important;
+  text-align: center;
+  font-family: var(--sans);
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .opcode-head { padding: 7px 9px 5px; }
+  .opcode-tools { padding: 7px 9px; }
+  .opcode-search { max-width: none; flex-basis: 100%; order: 3; }
+  .opcode-clear { order: 4; }
+  .opcode-count { order: 5; }
+  .opcode-table-wrap { max-height: 200px; }
+  .opcode-table { font-size: 11px; }
+  .opcode-table tbody td { padding: 4px 7px; }
+  .opcode-sort { padding: 6px 7px; font-size: 9.5px; letter-spacing: 0.04em; }
+  .op-col-hex { width: 15%; }
+  .op-col-mnemonic { width: 17%; }
+  .op-col-operand { width: 24%; }
+}

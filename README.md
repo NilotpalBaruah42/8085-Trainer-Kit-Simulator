@@ -120,7 +120,15 @@ Keys typed into text fields are not sent to the trainer. SHIFT is released when 
 
 ## 6. Trainer Kit mode
 
-The screen shows the compact header, the two mode tabs, the centred trainer board and a minimal status footer. The board holds the seven-segment display, SHIFT lamp and the 4 x 7 keypad. The system, execution, clock, register, memory and assembly panels were removed; the hardware is the only operating surface. The backend still keeps the emulator, memory, assembler and panel actions for the API and tests.
+The screen shows the compact header, the two mode tabs, the trainer board, the opcode reference panel below it and a minimal status footer. The board holds the seven-segment display, SHIFT lamp and the 4 x 7 keypad. The system, execution, clock, register, memory and assembly panels were removed; the hardware and the read-only opcode reference are the only surfaces. The backend still keeps the emulator, memory, assembler and panel actions for the API and tests.
+
+### 8085 OPCODE REFERENCE
+
+Below the trainer board, Trainer Kit shows a compact **8085 OPCODE REFERENCE** panel. It is built only while Trainer Kit is active and is removed from the page in Exam Mode, so Exam Mode keeps exactly the hardware layout with no reserved space.
+
+The table has the columns `HEX OPCODE`, `MNEMONIC`, `OPERAND` and `CATEGORY`. Search filters instantly and is case-insensitive across opcode, mnemonic, operand and category. The Clear button resets the search, column headers sort the rows, the entry count always shows the number of matching rows, and a message is shown when nothing matches.
+
+The data is in `frontend/js/opcode-data.js` (246 entries) and was read from the scanned `INSTRUCTION SET FOR 8085 MICROPROCESSOR` pages (VMC-850X User's Manual, pages 1-4 of the supplied `hex code.pdf`). Hex values, mnemonics and operand notation follow the printed table. The category column uses the standard 8085 instruction groups. The reference is a read-only lookup: it does not touch the CPU, memory, keypad or WebSocket session.
 
 ### Verified operating sequences
 
@@ -196,43 +204,36 @@ backend/
     exam_manager.py        Exam start, navigation, timer, submission, summary
   tests/                   pytest suite (emulator, assembler, trainer, exam, session)
 frontend/
-  index.html               Page shell: header, mode tabs, hardware, status footer, portfolio popup
+  index.html               Page shell: header, mode tabs, hardware, status footer
   favicon.ico              Browser favicon (from the 8085 app icon)
   site.webmanifest         App name, theme colour and install icons
-  css/main.css             Laboratory theme, layout, PCB, LED display, keypad, footer, popup
-  css/trainer.css          Trainer Kit placeholder (side panels removed)
+  css/main.css             Laboratory theme, layout, PCB, LED display, keypad, footer
+  css/trainer.css          Trainer Kit layout (hardware plus opcode reference)
   css/exam.css             Exam Mode placeholder (same hardware layout)
   css/boot.css             Boot screen shown while the trainer hardware loads
+  css/opcodes.css          Opcode reference panel styles
   js/display.js            Seven-segment display renderer and segment map
   js/keypad.js             Hardware DOM builder, SHIFT/display state
   js/keyboard.js           Physical keyboard mapping and held SHIFT
   js/exam.js               Silent exam start, timeout check, no exam panel
-  js/config.js             GITHUB_URL, LINKEDIN_URL and PORTFOLIO_URL settings
-  js/app.js                WebSocket, reconnect, mode switching, lock logic, social links
+  js/opcode-data.js        246-entry 8085 opcode dataset, search and sort helpers
+  js/opcodes.js            Opcode reference panel: mount/unmount, table, search, sort
+  js/app.js                WebSocket, reconnect, mode switching, lock logic
   assets/icons/
     brand/                 app-icon.png, app-icon-light.png (for dark UI),
                            app-icon-dark.png (for light backgrounds), favicons, touch icon
     navigation/            trainer-kit.png, exam-mode.png
     hardware/              processor, memory, registers, assembly, seven-segment,
                            hexadecimal-keypad, digital-electronics, hardware-simulation
-    social/                github.png, linkedin.png, website.png
 requirements.txt           Runtime dependencies (installed by Render)
 requirements-dev.txt       Test dependencies (pytest, httpx)
 render.yaml                Render Blueprint: free Python Web Service, health check /health
 README.md
 ```
 
-### Branding and social links
+### Icons
 
-The header uses the custom 8085 CPU icon beside the title and the Trainer Kit and Exam Mode navigation icons. The top right of the header shows `Made by Nilotpal` with three brand SVG icons: GitHub, LinkedIn and the personal portfolio.
-
-Edit `frontend/js/config.js` to set the links:
-
-- `GITHUB_URL` is set to this repository's GitHub profile (`NilotpalBaruah42`).
-- `LINKEDIN_URL` is set to the LinkedIn profile; clicking the icon opens it in a new tab.
-- `PORTFOLIO_URL` is empty. While it is empty, the portfolio icon opens the under-construction popup. Set it to a full `http(s)` URL to open the live portfolio in a new tab instead.
-
-The icon files are PNG crops taken from the supplied brand identity sheet (dark and light halves), with transparent backgrounds. Replace a file with an exported SVG or higher-resolution PNG of the same name to upgrade it without code changes.
+The header uses the custom 8085 CPU icon beside the title and the Trainer Kit and Exam Mode navigation icons. The status footer and hardware use the hardware icon set. The icon files are PNG crops taken from the supplied brand identity sheet (dark and light halves), with transparent backgrounds. Replace a file with an exported SVG or higher-resolution PNG of the same name to upgrade it without code changes.
 
 ### WebSocket protocol
 

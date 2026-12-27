@@ -1,2 +1,9 @@
-/* Trainer Kit mode uses only the shared trainer hardware.
-   Side panels were removed; colours and layout live in main.css. */
+/* Trainer Kit mode uses the shared trainer hardware plus the opcode
+   reference panel below it. Exam Mode keeps the original centred board only. */
+.app.mode-trainer {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  overflow-y: auto;
+}
