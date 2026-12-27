@@ -233,7 +233,9 @@ README.md
 
 ### Icons
 
-The header uses the custom 8085 CPU icon beside the title and the Trainer Kit and Exam Mode navigation icons. The status footer and hardware use the hardware icon set. The icon files are PNG crops taken from the supplied brand identity sheet (dark and light halves), with transparent backgrounds. Replace a file with an exported SVG or higher-resolution PNG of the same name to upgrade it without code changes.
+The header, browser favicon, Apple touch icon and web manifest icons use the Gemini-generated 8085 chip image (`frontend/assets/icons/brand/app-icon*.png`, `favicon-16.png`, `favicon-32.png`, `favicon-512.png`, `favicon.ico` and `apple-touch-icon.png`), resized from the supplied square image. The Trainer Kit and Exam Mode navigation icons, status footer and hardware use the remaining icon sets. Replace a file with a higher-resolution PNG of the same name to upgrade it without code changes.
+
+Scrollbars in the page and the opcode table use the dark theme colours (`main.css`): a near-black track with a charcoal thumb.
 
 ### WebSocket protocol
 
