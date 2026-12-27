@@ -1,5 +1,8 @@
 /* 8085 Opcode Reference: compact laboratory reference panel inside Trainer Kit.
-   Mounted only in Trainer Kit mode; Exam Mode never contains this element. */
+   Mounted only in Trainer Kit mode; Exam Mode never contains this element.
+   Below 900px the panel sits under the board and the table has its own scroll
+   area. From 900px up the panel is a full-height side column and only the
+   table body scrolls. */
 .opcode-panel {
   width: min(100%, 900px);
   margin: 0 auto;
@@ -47,7 +50,7 @@
   color: var(--text-dim);
 }
 .opcode-search {
-  flex: 1 1 220px;
+  flex: 1 1 160px;
   min-width: 0;
   max-width: 360px;
   height: 28px;
@@ -82,8 +85,10 @@
 }
 
 .opcode-table-wrap {
-  max-height: 228px;
+  max-height: min(46dvh, 340px);
   overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   background: var(--bg);
 }
 .opcode-table {
@@ -140,16 +145,48 @@
   font-size: 12px;
 }
 
+/* Desktop and large tablet landscape: full-height side column.
+   Only .opcode-table-wrap scrolls, so the board and panel never move. */
+@media (min-width: 900px) {
+  .opcode-panel {
+    flex: 0 0 clamp(330px, 32vw, 460px);
+    width: auto;
+    max-width: none;
+    margin: 0;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+  }
+  .opcode-head, .opcode-tools { flex: 0 0 auto; }
+  .opcode-table-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+  .opcode-table thead th { z-index: 2; }
+}
+
+/* Tablet and mobile: 16px input text so mobile browsers do not zoom into
+   the search field, with comfortable touch targets. */
+@media (max-width: 899px) {
+  .opcode-search { flex: 1 1 100%; max-width: none; height: 36px; font-size: 16px; padding: 0 10px; }
+  .opcode-search-label { display: none; }
+  .opcode-clear { height: 34px; min-width: 64px; padding: 0 12px; font-size: 12.5px; }
+  .opcode-sort { min-height: 34px; }
+}
+
 @media (max-width: 640px) {
   .opcode-head { padding: 7px 9px 5px; }
-  .opcode-tools { padding: 7px 9px; }
-  .opcode-search { max-width: none; flex-basis: 100%; order: 3; }
-  .opcode-clear { order: 4; }
-  .opcode-count { order: 5; }
-  .opcode-table-wrap { max-height: 200px; }
+  .opcode-note { font-size: 10px; }
+  .opcode-tools { padding: 7px 9px; gap: 6px; }
+  .opcode-count { font-size: 11px; }
+  .opcode-table-wrap { max-height: min(44dvh, 320px); }
   .opcode-table { font-size: 11px; }
-  .opcode-table tbody td { padding: 4px 7px; }
-  .opcode-sort { padding: 6px 7px; font-size: 9.5px; letter-spacing: 0.04em; }
+  .opcode-table tbody td { padding: 5px 7px; }
+  .opcode-sort { padding: 8px 7px; font-size: 9.5px; letter-spacing: 0.04em; }
   .op-col-hex { width: 15%; }
   .op-col-mnemonic { width: 17%; }
   .op-col-operand { width: 24%; }

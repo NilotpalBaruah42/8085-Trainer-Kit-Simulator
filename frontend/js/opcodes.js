@@ -118,7 +118,7 @@
     inputEl.type = "search";
     inputEl.id = "opcode-search";
     inputEl.className = "opcode-search";
-    inputEl.placeholder = "Opcode, mnemonic or operand (e.g. 3E, MOV, PSW)";
+    inputEl.placeholder = "Opcode, mnemonic, operand";
     inputEl.autocomplete = "off";
     inputEl.spellcheck = false;
     inputEl.setAttribute("aria-controls", "opcode-table");

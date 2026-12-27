@@ -1,9 +1,30 @@
-/* Trainer Kit mode uses the shared trainer hardware plus the opcode
-   reference panel below it. Exam Mode keeps the original centred board only. */
+/* Trainer Kit mode shows the shared trainer hardware plus the opcode
+   reference. Below 900px the two stack and the page scrolls. From 900px up
+   they sit side by side and only the table scrolls. Exam Mode keeps the
+   original centred board only. */
 .app.mode-trainer {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
   gap: 10px;
   overflow-y: auto;
+}
+
+@media (min-width: 900px) {
+  .app.mode-trainer {
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: center;
+    gap: 14px;
+    overflow: hidden;
+  }
+
+  .app.mode-trainer .hardware {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    max-width: min(900px, calc((100dvh - 104px) * 1.23));
+    margin: 0;
+    align-self: center;
+  }
 }

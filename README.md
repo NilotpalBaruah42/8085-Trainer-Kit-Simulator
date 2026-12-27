@@ -124,7 +124,7 @@ The screen shows the compact header, the two mode tabs, the trainer board, the o
 
 ### 8085 OPCODE REFERENCE
 
-Below the trainer board, Trainer Kit shows a compact **8085 OPCODE REFERENCE** panel. It is built only while Trainer Kit is active and is removed from the page in Exam Mode, so Exam Mode keeps exactly the hardware layout with no reserved space.
+Trainer Kit shows a compact **8085 OPCODE REFERENCE** panel beside the trainer board. On screens 900px and wider the board sits on the left and the panel is a full-height column on the right: the page does not scroll, the board stays still, and only the table scrolls. Below 900px (tablets and phones) the panel stacks under the board, the board fills the width, and the table keeps its own scroll area. The panel is built only while Trainer Kit is active and is removed from the page in Exam Mode, so Exam Mode keeps exactly the hardware layout with no reserved space.
 
 The table has the columns `HEX OPCODE`, `MNEMONIC`, `OPERAND` and `CATEGORY`. Search filters instantly and is case-insensitive across opcode, mnemonic, operand and category. The Clear button resets the search, column headers sort the rows, the entry count always shows the number of matching rows, and a message is shown when nothing matches.
 
