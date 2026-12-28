@@ -1,4 +1,4 @@
-/* Application shell: WebSocket link, mode switching, shared trainer state. */
+/* Application shell: Tauri command bridge, mode switching, shared trainer state. */
 (function () {
   "use strict";
 
@@ -7,15 +7,12 @@
     exam: null,
     state: null,
     connected: false,
-    ws: null,
-    pending: [],
-    reconnectTimer: null,
     modeApplied: false
   };
   window.App = App;
 
   let toastTimer = null;
-  const RECONNECT_MS = 1200;
+  let requestQueue = Promise.resolve();
 
   // Boot screen: stays visible until the trainer hardware is built, with a
   // short minimum time so the animation is always seen.
@@ -40,11 +37,14 @@
   }
 
   // ------------------------------------------------------------------
-  // WebSocket
+  // Desktop bridge (Tauri commands; no web server or WebSocket)
   // ------------------------------------------------------------------
-  function wsUrl() {
-    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    return proto + "//" + window.location.host + "/ws";
+  function tauriInvoke(command, args) {
+    const tauri = window.__TAURI__;
+    if (!tauri || !tauri.core || typeof tauri.core.invoke !== "function") {
+      return Promise.reject(new Error("Desktop bridge is not available."));
+    }
+    return tauri.core.invoke(command, args || {});
   }
 
   function setConnected(connected) {
@@ -56,69 +56,63 @@
       chip.classList.toggle("online", connected);
       chip.classList.toggle("offline", !connected);
       const label = chip.querySelector("span");
-      if (label) label.textContent = connected ? "Local" : "Reconnecting";
+      if (label) label.textContent = connected ? "Local" : "Offline";
     }
   }
 
-  function connect() {
-    if (App.ws && (App.ws.readyState === WebSocket.OPEN || App.ws.readyState === WebSocket.CONNECTING)) return;
-    let socket;
-    try {
-      socket = new WebSocket(wsUrl());
-    } catch (err) {
-      scheduleReconnect();
-      return;
-    }
-    App.ws = socket;
-
-    socket.onopen = function () {
-      if (App.ws !== socket) return;
-      setConnected(true);
-      const queued = App.pending.splice(0);
-      queued.forEach(function (message) {
-        if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
-      });
-    };
-
-    socket.onmessage = function (event) {
-      if (App.ws !== socket) return;
-      let message;
-      try {
-        message = JSON.parse(event.data);
-      } catch (err) {
-        return;
+  function invokeFor(message) {
+    switch (message.type) {
+      case "ping": return tauriInvoke("ping");
+      case "key": return tauriInvoke("press_key", { key: message.key });
+      case "shift": return tauriInvoke("set_shift", { down: !!message.down });
+      case "set_memory_base": return tauriInvoke("set_memory_base", { base: message.base });
+      case "panel": {
+        const args = { action: message.action };
+        if (message.hz !== undefined) args.hz = message.hz;
+        if (message.source !== undefined) args.source = message.source;
+        if (message.origin !== undefined) args.origin = message.origin;
+        return tauriInvoke("panel_action", args);
       }
-      handleMessage(message);
-    };
-
-    socket.onclose = function () {
-      if (App.ws !== socket) return;
-      App.ws = null;
-      setConnected(false);
-      scheduleReconnect();
-    };
-
-    socket.onerror = function () {
-      try { socket.close(); } catch (err) { /* ignore */ }
-    };
-  }
-
-  function scheduleReconnect() {
-    if (App.reconnectTimer) return;
-    App.reconnectTimer = window.setTimeout(function () {
-      App.reconnectTimer = null;
-      connect();
-    }, RECONNECT_MS);
-  }
-
-  function send(message) {
-    if (App.ws && App.ws.readyState === WebSocket.OPEN) {
-      App.ws.send(JSON.stringify(message));
-    } else {
-      App.pending.push(message);
-      setConnected(false);
-      scheduleReconnect();
+      case "exam_start": return tauriInvoke("exam_start");
+      case "exam_goto": return tauriInvoke("exam_goto", { index: message.index });
+      case "exam_submit": return tauriInvoke("exam_submit");
+      case "exam_status": return tauriInvoke("exam_status");
+      case "exam_exit": return tauriInvoke("exam_exit");
+      default: return Promise.resolve(null);
     }
+  }
+
+  function errorText(error, fallback) {
+    if (typeof error === "string") return error;
+    if (error && error.message) return error.message;
+    return fallback;
+  }
+
+  // Requests run in arrival order, in a single queue.
+  function send(message) {
+    if (!message || typeof message.type !== "string") return;
+    requestQueue = requestQueue.then(function () {
+      return invokeFor(message).then(function (response) {
+        if (response) {
+          setConnected(true);
+          handleMessage(response);
+        }
+      }, function (error) {
+        handleMessage({ type: "error", message: errorText(error, "The simulator reported an error.") });
+      });
+    });
+  }
+
+  function startBackend() {
+    tauriInvoke("init_app").then(function (payload) {
+      setConnected(true);
+      handleMessage(payload);
+    }, function (error) {
+      setConnected(false);
+      toast(errorText(error, "The trainer backend did not start."), "error");
+      const status = $("boot-status");
+      if (status) status.textContent = "Backend unavailable";
+    });
   }
 
   // ------------------------------------------------------------------
@@ -346,14 +340,14 @@
     window.KeyboardInput.init();
     bindUi();
     setMode("trainer", true);
-    connect();
+    startBackend();
     window.setTimeout(function () {
       const boot = $("boot-screen");
       const status = $("boot-status");
       if (boot && !boot.classList.contains("done") && !window.Keypad.isBuilt() && status) {
         status.textContent = App.connected
-          ? "Waiting for trainer kit link"
-          : "Connecting to simulator";
+          ? "Waiting for trainer kit hardware"
+          : "Starting trainer backend";
       }
     }, 6000);
   }
