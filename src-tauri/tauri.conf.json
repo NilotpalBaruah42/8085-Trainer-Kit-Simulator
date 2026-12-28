@@ -1,0 +1,51 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "8085 Trainer Kit Simulator",
+  "version": "1.0.0",
+  "identifier": "com.nilotpalbaruah.trainer8085",
+  "build": {
+    "frontendDist": "../frontend"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "8085 Trainer Kit Simulator",
+        "width": 1280,
+        "height": 860,
+        "minWidth": 900,
+        "minHeight": 640,
+        "resizable": true,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "publisher": "Nilotpal Baruah",
+    "copyright": "Copyright (c) 2026 Nilotpal Baruah",
+    "category": "Education",
+    "shortDescription": "Intel 8085 Trainer Kit Simulator",
+    "longDescription": "Offline Intel 8085 microprocessor trainer kit simulator with Trainer Kit and Exam Mode.",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  }
+}
